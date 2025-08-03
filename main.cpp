@@ -1,8 +1,21 @@
-#include "llvm/IR/LLVMContext.h"
-#include "llvm/IR/Module.h"
+#include "parser.h"
 
 int main() {
-    llvm::LLVMContext context;
-    llvm::Module module("test", context);
-    return 0;
+    // Setup operator precedence
+    BinopPrecedence['<'] = 10;
+    BinopPrecedence['+'] = 20;
+    BinopPrecedence['-'] = 20;
+    BinopPrecedence['*'] = 40;
+
+    fprintf(stderr, "ready> ");
+    getNextToken();
+
+    while (true) {
+        fprintf(stderr, "ready> ");
+        auto Expr = ParseExpression();
+        if (!Expr)
+            getNextToken();  // Skip error
+        else
+            fprintf(stderr, "Parsed an expression.\n");
+    }
 }
