@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.30)
-project(Kaleidoscope)
+project(Expression)
 
 set(CMAKE_CXX_STANDARD 17)
 set(LLVM_DIR "/opt/local/libexec/llvm-14/lib/cmake/llvm")
@@ -13,12 +13,25 @@ include_directories(${LLVM_INCLUDE_DIRS})
 link_directories(${LLVM_LIBRARY_DIRS})
 add_definitions(${LLVM_DEFINITIONS})
 
-add_executable(Kaleidoscope main.cpp
-        lexer.h
-        lexer.cpp
+add_executable(Expression main.cpp
+        context.cpp
+        codegen.cpp
         ast.h
-        parser.cpp
-        parser.h)
+)
 
-llvm_map_components_to_libnames(llvm_libs support core irreader)
-target_link_libraries(Kaleidoscope ${llvm_libs})
+llvm_map_components_to_libnames(llvm_libs
+        orcjit
+        native
+        nativecodegen
+        support
+        core
+        passes
+        executionengine
+        irreader
+        interpreter
+        mcjit
+        asmparser
+        asmprinter
+        target
+)
+target_link_libraries(Expression ${llvm_libs})

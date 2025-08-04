@@ -1,5 +1,5 @@
 //
-// Created by Youssef Abdelaal on 03/08/2025.
+// Created by Youssef Abdelaal on 04/08/2025.
 //
 
 #ifndef AST_H
@@ -7,49 +7,41 @@
 
 #include <string>
 #include <memory>
-#include <vector>
 
-class ExprAST {
-public:
-    virtual ~ExprAST() = default;
+enum class ExpType {
+    NUMBER,
+    STRING,
+    SYMBOL,
+    BINARY,
 };
 
-class NumberExprAST : public ExprAST {
-    double Val;
+struct Exp {
+    ExpType type;
 
-public:
-    NumberExprAST(double Val) : Val(Val) {
+    int number;
+    std::string string;
+    std::string op;
+    std::shared_ptr<Exp> left;
+    std::shared_ptr<Exp> right;
+
+    Exp() : type(ExpType::NUMBER), number(0) {
     }
-};
 
-class VariableExprAST : public ExprAST {
-    std::string Name;
-
-public:
-    VariableExprAST(const std::string &Name) : Name(Name) {
+    Exp(int number) : type(ExpType::NUMBER), number(number) {
     }
-};
 
-class BinaryExprAST : public ExprAST {
-    char Op;
-    std::unique_ptr<ExprAST> LHS, RHS;
-
-public:
-    BinaryExprAST(char Op,
-                  std::unique_ptr<ExprAST> LHS,
-                  std::unique_ptr<ExprAST> RHS)
-        : Op(Op), LHS(std::move(LHS)), RHS(std::move(RHS)) {
+    Exp(const std::string &s) {
+        if (!s.empty() && s[0] == '"') {
+            type = ExpType::STRING;
+            string = s.substr(1, s.size() - 2);
+        } else {
+            type = ExpType::SYMBOL;
+            string = s;
+        }
     }
-};
 
-class CallExprAST : public ExprAST {
-    std::string Callee;
-    std::vector<std::unique_ptr<ExprAST> > Args;
-
-public:
-    CallExprAST(const std::string &Callee,
-                std::vector<std::unique_ptr<ExprAST> > Args)
-        : Callee(Callee), Args(std::move(Args)) {
+    Exp(const std::string &op, std::shared_ptr<Exp> lhs, std::shared_ptr<Exp> rhs)
+        : type(ExpType::BINARY), op(op), left(lhs), right(rhs) {
     }
 };
 

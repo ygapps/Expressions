@@ -1,0 +1,93 @@
+// -----------------------------
+// Lexer section
+
+%lex
+
+%%
+
+\/\/.*             %empty
+\/\*[\s\S]*?\*\/   %empty
+\s+                %empty
+
+\"[^\"]*\"         STRING
+\d+                NUMBER
+
+"+"                PLUS
+"-"                MINUS
+"*"                STAR
+"/"                SLASH
+
+[\w\-]+            SYMBOL
+
+"("                LPAREN
+")"                RPAREN
+
+/lex
+
+// -----------------------------
+// C++ helpers
+
+%{
+#include <string>
+#include <vector>
+#include <memory>
+
+enum class ExpType {
+  NUMBER,
+  STRING,
+  SYMBOL,
+  BINARY,
+};
+
+struct Exp {
+  ExpType type;
+
+  int number;
+  std::string string;
+
+  // For binary expressions
+  std::string op;
+  std::shared_ptr<Exp> left;
+  std::shared_ptr<Exp> right;
+
+  Exp() : type(ExpType::NUMBER), number(0) {}
+  Exp(int number) : type(ExpType::NUMBER), number(number) {}
+  Exp(const std::string& s) {
+    if (!s.empty() && s[0] == '"') {
+      type = ExpType::STRING;
+      string = s.substr(1, s.size() - 2);
+    } else {
+      type = ExpType::SYMBOL;
+      string = s;
+    }
+  }
+
+  Exp(const std::string& op, std::shared_ptr<Exp> lhs, std::shared_ptr<Exp> rhs)
+    : type(ExpType::BINARY), op(op), left(lhs), right(rhs) {}
+};
+
+using Value = Exp;
+%}
+
+// -----------------------------
+// BNF Grammar rules
+
+%left PLUS MINUS
+%left STAR SLASH
+
+%%
+
+Exp
+  : Exp PLUS Exp  { $$ = Exp("+", std::make_shared<Exp>($1), std::make_shared<Exp>($3)); }
+  | Exp MINUS Exp { $$ = Exp("-", std::make_shared<Exp>($1), std::make_shared<Exp>($3)); }
+  | Exp STAR Exp  { $$ = Exp("*", std::make_shared<Exp>($1), std::make_shared<Exp>($3)); }
+  | Exp SLASH Exp { $$ = Exp("/", std::make_shared<Exp>($1), std::make_shared<Exp>($3)); }
+  | Atom          { $$ = $1; }
+  | LPAREN Exp RPAREN { $$ = $2; }
+  ;
+
+Atom
+  : NUMBER { $$ = Exp(std::stoi($1)); }
+  | STRING { $$ = Exp($1); }
+  | SYMBOL { $$ = Exp($1); }
+  ;
